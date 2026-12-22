@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Partidas FPV</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <h1>Partidas FPV</h1>
+    <nav aria-label="Telas">
+      <button type="button" data-tela="dia" aria-current="page">Dia</button>
+      <button type="button" data-tela="historico">Histórico</button>
+      <button type="button" data-tela="mapas">Mapas</button>
+      <button type="button" data-tela="gravacao">Gravação</button>
+    </nav>
+  </header>
+  <p id="aviso" class="aviso" role="status" hidden></p>
+
+  <main>
+    <section id="tela-dia" class="dia">
+      <form id="form-partida" class="painel" novalidate>
+        <h2 id="titulo-form">Lançar partida</h2>
+        <label>Data <input type="date" name="data" required></label>
+        <label>Mapa <select name="mapaId" required></select></label>
+        <div class="trio">
+          <label>Abates <input name="abates" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+          <label>Drones <input name="drones" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+          <label>Imperícias <input name="impericias" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+        </div>
+        <label>Rank (opcional) <input name="rank" maxlength="4" autocomplete="off" autocapitalize="characters" class="curto"></label>
+        <p class="erro" id="erro-partida" role="alert" hidden></p>
+        <div class="botoes">
+          <button type="submit" class="principal" id="gravar-partida">Lançar partida</button>
+          <button type="button" id="cancelar-edicao" hidden>Cancelar</button>
+        </div>
+      </form>
+
+      <div class="resultado">
+        <div class="navegar">
+          <button type="button" id="dia-anterior" aria-label="Dia anterior">&#8249;</button>
+          <h2 id="dia-titulo"></h2>
+          <button type="button" id="dia-seguinte" aria-label="Dia seguinte">&#8250;</button>
+          <button type="button" id="dia-hoje">Hoje</button>
+        </div>
+        <div id="total-dia"></div>
+        <div id="faltando"></div>
+        <div id="cartoes" class="cartoes"></div>
+      </div>
+    </section>
+
+    <section id="tela-historico" hidden>
+      <div class="cabecalho">
+        <h2>Histórico</h2>
+        <label class="em-linha">Ordenar por
+          <select id="ordem"><option value="data">Mais recentes</option><option value="kd">Maior K/D</option></select>
+        </label>
+      </div>
+      <div id="historico"></div>
+    </section>
+
+    <section id="tela-mapas" class="estreita" hidden>
+      <h2>Mapas</h2>
+      <form id="form-mapa" class="linha-form" novalidate>
+        <label>Nome do mapa <input name="nome" maxlength="40" autocomplete="off"></label>
+        <button type="submit" class="principal">Cadastrar mapa</button>
+      </form>
+      <p class="erro" id="erro-mapa" role="alert" hidden></p>
+      <ul id="lista-mapas" class="lista"></ul>
+    </section>
+
+    <section id="tela-gravacao" class="estreita" hidden>
+      <h2>Gravação</h2>
+      <p id="situacao"></p>
+      <form id="form-conexao" class="painel" novalidate>
+        <p>Conecte a um repositório privado do GitHub para usar em mais de um aparelho e não perder as partidas se limpar o navegador. O que já foi lançado aqui sobe junto.</p>
+        <label>Usuário do GitHub <input name="usuario" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+        <label>Repositório das partidas <input name="repositorio" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+        <label>Token <input name="token" type="password" autocomplete="off"></label>
+        <p class="nota">O token fica guardado neste navegador. Não conecte em aparelho de outra pessoa.</p>
+        <p class="erro" id="erro-conexao" role="alert" hidden></p>
+        <button type="submit" class="principal">Conectar</button>
+      </form>
+      <button type="button" id="desconectar" hidden>Desconectar este aparelho</button>
+    </section>
+  </main>
+  <noscript>Este site precisa de JavaScript para funcionar.</noscript>
+  <script type="module" src="js/tela.js"></script>
+</body>
+</html>
