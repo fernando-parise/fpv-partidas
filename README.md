@@ -15,15 +15,19 @@ Sem configurar nada, ficam no navegador de quem usa. Na tela Gravação dá para
 
 Cada jogador usa o próprio repositório, com um token que só abre ele. O token dá acesso ao repositório inteiro, então dois jogadores no mesmo repositório enxergam e alteram as partidas um do outro.
 
-### Liberar um jogador
+### Conectar as suas partidas
 
-1. Criar um repositório **privado**, por exemplo `fpv-partidas-nome`.
-2. Com a conta dona do repositório, em GitHub > Settings > Developer settings > Fine-grained tokens, gerar um token com:
-   - Repository access: **Only select repositories**, só esse repositório.
+Cada jogador faz com a própria conta do GitHub:
+
+1. [Criar um repositório](https://github.com/new?name=minhas-partidas-fpv&visibility=private) **privado**, por exemplo `minhas-partidas-fpv`.
+2. [Gerar um token fine-grained](https://github.com/settings/personal-access-tokens/new?name=Partidas+FPV&expires_in=365&contents=write) com:
+   - Repository access: **Only select repositories**, só esse repositório. O GitHub vem com todos marcados.
    - Permissions: **Contents: Read and write**, mais nada.
-   - Uma data de validade.
+   - Validade de até um ano.
 3. No site, em Gravação, informar usuário, repositório e token.
 
-Para tirar o acesso, apagar o token no GitHub.
+Com o token vencido nada é gravado. Gerar outro com outro nome, desconectar o aparelho e conectar de novo antes de continuar lançando. Para cada aparelho a mais, gerar outro token.
+
+Para tirar o acesso de um aparelho, apagar o token dele no GitHub.
 
 O token fica no `localStorage` do navegador, que é dividido entre todas as páginas do mesmo endereço (`usuario.github.io`). Este site não carrega script de terceiros, mas qualquer outra página publicada no mesmo endereço consegue ler o token, e este site consegue ler o que elas guardam. O que limita o estrago é o token abrir só o repositório das partidas.

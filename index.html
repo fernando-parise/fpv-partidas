@@ -79,10 +79,20 @@
       <p id="situacao"></p>
       <form id="form-conexao" class="painel" novalidate>
         <p>Conecte a um repositório privado do GitHub para usar em mais de um aparelho e não perder as partidas se limpar o navegador. O que já foi lançado aqui sobe junto.</p>
+        <details class="passos">
+          <summary>Como criar o repositório e o token</summary>
+          <ol>
+            <li>Entre na sua conta do GitHub. Se não tiver, <a href="https://github.com/signup" target="_blank" rel="noopener noreferrer">crie uma</a>, é de graça.</li>
+            <li><a href="https://github.com/new?name=minhas-partidas-fpv&amp;visibility=private" target="_blank" rel="noopener noreferrer">Crie o repositório</a>. O nome e a opção Private já vêm preenchidos: é só confirmar em Create repository.</li>
+            <li><a href="https://github.com/settings/personal-access-tokens/new?name=Partidas+FPV&amp;expires_in=365&amp;contents=write" target="_blank" rel="noopener noreferrer">Gere o token</a>. Em Repository access, marque <strong>Only select repositories</strong> e escolha só o repositório das partidas. Em Permissions, deixe Contents em Read and write e não adicione mais nada. Confirme em Generate token.</li>
+            <li>Copie o token na hora, porque o GitHub só mostra uma vez. Ele começa com github_pat_. Cole aqui embaixo e conecte.</li>
+          </ol>
+          <p class="nota">O token vale por um ano. Depois de vencido, nada mais é gravado: gere outro com outro nome, desconecte este aparelho e conecte de novo. Cada aparelho a mais também precisa do próprio token.</p>
+        </details>
         <label>Usuário do GitHub <input name="usuario" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
         <label>Repositório das partidas <input name="repositorio" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
         <label>Token <input name="token" type="password" autocomplete="off"></label>
-        <p class="nota">O token fica guardado neste navegador. Não conecte em aparelho de outra pessoa.</p>
+        <p class="nota">O token fica guardado neste navegador, e outras páginas deste mesmo endereço conseguem ler. Por isso, libere só o repositório das partidas. Não conecte em aparelho de outra pessoa.</p>
         <p class="erro" id="erro-conexao" role="alert" hidden></p>
         <button type="submit" class="principal">Conectar</button>
       </form>

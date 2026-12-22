@@ -41,7 +41,7 @@ function erroDaResposta(resposta) {
   if (status === 429 || (status === 403 && resposta.headers.get('x-ratelimit-remaining') === '0')) {
     return new ErroDados('O GitHub limitou os pedidos por enquanto. Espere alguns minutos e tente de novo.');
   }
-  if (status === 401) return new ErroDados('O GitHub recusou o token. Ele pode ter vencido ou sido cancelado.');
+  if (status === 401) return new ErroDados('O GitHub recusou o token. Ele pode ter vencido ou sido cancelado. Gere outro e conecte de novo na tela Gravação.');
   if (status === 403) return new ErroDados('O GitHub não autorizou. O token precisa da permissão Contents de leitura e escrita.');
   if (status === 404) return new ErroDados('Repositório não encontrado, ou o token não tem acesso a ele.');
   return new ErroDados(`O GitHub não respondeu como esperado (código ${status}). Tente de novo.`);

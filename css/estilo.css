@@ -53,6 +53,9 @@ label input, label select { color: var(--texto); font-size: 1rem; }
 .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .625rem; }
 .curto { width: 5rem; text-transform: uppercase; }
 .botoes { display: flex; flex-wrap: wrap; gap: .5rem; }
+.passos summary { cursor: pointer; padding-block: .625rem; font-weight: 600; }
+.passos ol { display: grid; gap: .625rem; margin: .25rem 0 1rem; padding-left: 1.5rem; }
+.passos a { color: var(--ouro); text-underline-offset: .2em; }
 .nota { color: var(--suave); font-size: .9375rem; }
 .erro { color: var(--alerta); }
 .aviso { position: sticky; top: 0; z-index: 1; padding: .625rem 1.25rem; background: var(--cartao); border-bottom: 1px solid var(--linha); }
