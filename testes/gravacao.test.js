@@ -143,7 +143,7 @@ test('desconectar em outra aba durante o pedido não deixa cópia', async () => 
   await a.conectar(cfg);
   servidor.antesDeGravar = () => criarArmazenamento(st).desconectar();
   await a.alterar((d) => lancarPartida(d, partida('a')));
-  assert.equal(st.getItem('fpv_dados'), null);
+  assert.equal(st.getItem('fpv_dados_2'), null);
 });
 
 test('lançar em outra aba durante a conexão não perde a partida', async () => {
@@ -178,4 +178,62 @@ test('valida os campos da conexão', () => {
     assert.throws(() => validarConexao({ ...cfg, ...r }));
   }
   assert.deepEqual(validarConexao({ ...cfg, token: ` ${cfg.token}\n` }), cfg);
+});
+
+const antigos = (...ids) => JSON.stringify({ versao: 1, mapas: [{ id: 'mar-seco', nome: 'Deserto' }, { id: 'vila-de-verao', nome: 'Vila de Verão' }], partidas: ids.map(partida) });
+
+test('dados da versão anterior passam para a chave nova sem perder nem duplicar', () => {
+  const st = memoria();
+  st.setItem('fpv_dados', antigos('a', 'b'));
+  const a = criarArmazenamento(st);
+  assert.deepEqual(a.lerLocal().partidas.map((p) => p.id), ['a', 'b']);
+  assert.equal(st.getItem('fpv_dados'), null);
+  assert.deepEqual(a.lerLocal().mapas.map((m) => m.nome), ['Deserto', 'Vila de Verão']);
+});
+
+test('partida lançada depois numa aba antiga aparece no site novo', () => {
+  const st = memoria();
+  st.setItem('fpv_dados', antigos('a'));
+  const a = criarArmazenamento(st);
+  a.lerLocal();
+  st.setItem('fpv_dados', antigos('a', 'c'));
+  assert.deepEqual(a.lerLocal().partidas.map((p) => p.id), ['a', 'c']);
+  assert.deepEqual(a.lerLocal().mapas.map((m) => m.nome), ['Deserto', 'Vila de Verão']);
+});
+
+test('navegador cheio na passagem não apaga os dados antigos', () => {
+  const st = memoria();
+  st.setItem('fpv_dados', antigos('a'));
+  st.setItem = () => { throw new Error('QuotaExceededError'); };
+  assert.equal(criarArmazenamento(st).lerLocal().partidas.length, 1);
+  assert.ok(st.getItem('fpv_dados'));
+});
+
+test('desconectar apaga também os dados da versão anterior', async () => {
+  const st = memoria();
+  const a = criarArmazenamento(st);
+  await a.conectar(cfg);
+  st.setItem('fpv_dados', antigos('a'));
+  a.desconectar();
+  assert.equal(a.lerLocal().partidas.length, 0);
+});
+
+test('arquivo versão 1 no GitHub só muda na próxima gravação', async () => {
+  const a = criarArmazenamento(memoria());
+  await a.conectar(cfg);
+  servidor.arquivo = antigos('a');
+  servidor.gravacoes = 0;
+  assert.equal((await a.carregar()).partidas.length, 1);
+  assert.equal(servidor.gravacoes, 0);
+  await a.alterar((d) => lancarPartida(d, { ...partida('b'), tempo: '1543', infantaria: 20, veiculos: 3, artilharia: 4 }));
+  assert.equal(noServidor().versao, 2);
+  assert.deepEqual(noServidor().partidas.map((p) => [p.id, p.abates, p.tempo]), [['a', 20, undefined], ['b', 27, '15:43']]);
+});
+
+test('duas cópias estragadas ficam guardadas, uma não apaga a outra', () => {
+  const st = memoria();
+  st.setItem('fpv_dados', 'lixo velho');
+  st.setItem('fpv_dados_2', 'lixo novo');
+  assert.deepEqual(criarArmazenamento(st).lerLocal(), dadosIniciais());
+  assert.deepEqual([st.getItem('fpv_dados_invalidos'), st.getItem('fpv_dados_2_invalidos')], ['lixo velho', 'lixo novo']);
 });

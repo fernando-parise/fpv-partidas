@@ -8,7 +8,7 @@ const formPartida = $('form-partida');
 const formMapa = $('form-mapa');
 const formConexao = $('form-conexao');
 
-const estado = { dados: null, hoje: C.dataLocal(), dia: C.dataLocal(), idPartida: D.novoId(), partidaEnviada: null, idMapa: D.novoId(), mapaEnviado: null, original: null, ocupado: false, operacoes: 0 };
+const estado = { dados: null, hoje: C.dataLocal(), dia: C.dataLocal(), idPartida: D.novoId(), partidaEnviada: null, idMapa: D.novoId(), mapaEnviado: null, original: null, abatesDigitado: '', ocupado: false, operacoes: 0 };
 
 function criar(tag, props = {}, ...filhos) {
   const e = Object.assign(document.createElement(tag), props);
@@ -83,11 +83,25 @@ function irParaDia(data) {
   desenhar();
 }
 
+// Com os tipos preenchidos o total é a soma deles; sem os tipos volta a ser digitado.
+function atualizarAbates() {
+  const { abates, infantaria, veiculos, artilharia } = formPartida.elements;
+  const tipos = [infantaria, veiculos, artilharia].map((c) => String(c.value).trim());
+  const porTipo = tipos.some((t) => t !== '');
+  if (porTipo && !abates.readOnly) estado.abatesDigitado = abates.value;
+  if (!porTipo && abates.readOnly) abates.value = estado.abatesDigitado;
+  abates.readOnly = porTipo;
+  if (!porTipo) return;
+  const soma = tipos.reduce((total, t) => total + Number(t), 0);
+  abates.value = Number.isInteger(soma) ? soma : '';
+}
+
 function limparFormulario() {
   estado.original = null;
   estado.partidaEnviada = null;
   estado.idPartida = D.novoId();
   formPartida.reset();
+  formPartida.elements.abates.readOnly = false;
   formPartida.elements.data.value = estado.dia;
   mostrarErro('erro-partida', '');
   desenharFormulario();
@@ -96,11 +110,15 @@ function limparFormulario() {
 function editarPartida(p) {
   estado.original = p;
   estado.idPartida = p.id;
-  for (const campo of ['data', 'mapaId', 'drones', 'abates', 'impericias', 'rank']) formPartida.elements[campo].value = p[campo];
+  formPartida.elements.abates.readOnly = false;
+  for (const campo of ['data', 'mapaId', 'tempo', 'drones', 'perdidos', 'infantaria', 'veiculos', 'artilharia', 'abates', 'impericias', 'rank']) {
+    formPartida.elements[campo].value = p[campo] ?? '';
+  }
+  atualizarAbates();
   mostrarErro('erro-partida', '');
   desenharFormulario();
   formPartida.scrollIntoView({ block: 'start' });
-  formPartida.elements.abates.focus();
+  formPartida.elements.tempo.focus();
 }
 
 async function excluirPartida(p) {
@@ -127,8 +145,10 @@ function desenharMapasDoFormulario() {
   campo.value = estado.dados.mapas.some((m) => m.id === atual) ? atual : '';
 }
 
+const ouTraco = (valor) => valor ?? '—';
+
 function cartao(p) {
-  const linha = (rotulo, valor) => [criar('dt', { textContent: rotulo }), criar('dd', { textContent: valor })];
+  const linha = (rotulo, valor, classe = '') => [criar('dt', { className: classe, textContent: rotulo }), criar('dd', { textContent: valor })];
   const destaque = criar('div', { className: 'destaque' },
     criar('div', {}, criar('span', { textContent: 'K/D' }), criar('strong', { className: 'kd', textContent: C.formatarKd(C.kd(p)) })));
   if (p.rank) {
@@ -141,8 +161,13 @@ function cartao(p) {
     criar('time', { dateTime: p.data, textContent: C.dataBr(p.data) }),
     destaque,
     criar('dl', {},
-      ...linha('Abates', p.abates),
+      ...linha('Tempo', ouTraco(p.tempo)),
       ...linha('Drones utilizados', p.drones),
+      ...linha('Drones perdidos', ouTraco(p.perdidos)),
+      ...linha('Abates', p.abates),
+      ...linha('Infantaria', ouTraco(p.infantaria), 'parte'),
+      ...linha('Veículos', ouTraco(p.veiculos), 'parte'),
+      ...linha('Artilharia', ouTraco(p.artilharia), 'parte'),
       ...linha('Imperícias', p.impericias),
       ...linha('Taxa de imperícia', C.formatarTaxa(C.taxaImpericia(p)))),
     criar('div', { className: 'botoes' },
@@ -179,7 +204,7 @@ function desenharDia() {
       onclick: () => {
         if (estado.original) limparFormulario();
         formPartida.elements.mapaId.value = m.id;
-        formPartida.elements.abates.focus();
+        formPartida.elements.tempo.focus();
       }
     })))] : []));
   $('cartoes').replaceChildren(...partidas.map(cartao));
@@ -193,15 +218,17 @@ function desenharHistorico() {
     $('historico').replaceChildren(criar('p', { className: 'vazio', textContent: 'Nenhuma partida lançada ainda.' }));
     return;
   }
-  const numeros = (p) => [p.drones, p.abates, p.impericias, C.formatarKd(C.kd(p)), C.formatarTaxa(C.taxaImpericia(p))];
+  // O total deixa em branco o que as partidas antigas não têm: a soma sairia incompleta.
+  const semSoma = () => '';
+  const numeros = (p, opcional) => [opcional(p.tempo), p.drones, opcional(p.perdidos), p.abates, opcional(p.infantaria), opcional(p.veiculos), opcional(p.artilharia), p.impericias, C.formatarKd(C.kd(p)), C.formatarTaxa(C.taxaImpericia(p))];
   const celula = (valor) => criar('td', { textContent: valor });
-  const titulos = ['Data', 'Mapa', 'Drones', 'Abates', 'Imperícias', 'K/D', 'Imperícia (%)', 'Rank'];
+  const titulos = ['Data', 'Mapa', 'Tempo', 'Drones', 'Perdidos', 'Abates', 'Infantaria', 'Veículos', 'Artilharia', 'Imperícias', 'K/D', 'Imperícia (%)', 'Rank'];
   $('historico').replaceChildren(criar('div', { className: 'rolagem', tabIndex: 0, ariaLabel: 'Tabela de partidas' }, criar('table', {},
     criar('thead', {}, criar('tr', {}, ...titulos.map((t) => criar('th', { scope: 'col', textContent: t })))),
     criar('tbody', {}, ...partidas.map(({ p }) => criar('tr', {},
       criar('td', {}, criar('button', { type: 'button', textContent: C.dataBr(p.data), onclick: () => { irParaDia(p.data); abrirTela('dia'); } })),
-      celula(nomeMapa(p.mapaId)), ...numeros(p).map(celula), celula(p.rank)))),
-    criar('tfoot', {}, criar('tr', {}, celula('Total'), celula(''), ...numeros(C.totalizar(estado.dados.partidas)).map(celula), celula(''))))));
+      celula(nomeMapa(p.mapaId)), ...numeros(p, ouTraco).map(celula), celula(p.rank)))),
+    criar('tfoot', {}, criar('tr', {}, celula('Total'), celula(''), ...numeros(C.totalizar(estado.dados.partidas), semSoma).map(celula), celula(''))))));
 }
 
 function desenharMapas() {
@@ -247,6 +274,8 @@ function desenhar() {
   desenharMapas();
   desenharGravacao();
 }
+
+formPartida.addEventListener('input', atualizarAbates);
 
 formPartida.addEventListener('submit', async (ev) => {
   ev.preventDefault();

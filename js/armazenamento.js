@@ -1,8 +1,9 @@
 import { ErroDados, dadosIniciais, normalizar, unir } from './dados.js';
 import { criarGitHub, validarConexao } from './github.js';
 
-const CHAVE_DADOS = 'fpv_dados';
-const CHAVE_INVALIDOS = 'fpv_dados_invalidos';
+const CHAVE_DADOS = 'fpv_dados_2';
+// Chave própria por formato: uma aba antiga aberta trataria a versão 2 como dado estragado.
+const CHAVE_ANTIGA = 'fpv_dados';
 const CHAVE_CONEXAO = 'fpv_github';
 
 export function criarArmazenamento(storage) {
@@ -20,18 +21,30 @@ export function criarArmazenamento(storage) {
     try { guardarLocal(dados); } catch { /* o GitHub já gravou; a cópia local é só conveniência */ }
   }
 
-  function lerLocal() {
-    const texto = storage.getItem(CHAVE_DADOS);
-    if (texto === null) return dadosIniciais();
+  function lerChave(chave) {
+    const texto = storage.getItem(chave);
+    if (texto === null) return null;
     try {
       return normalizar(JSON.parse(texto));
     } catch {
       try {
-        storage.setItem(CHAVE_INVALIDOS, texto);
-        storage.removeItem(CHAVE_DADOS);
+        storage.setItem(`${chave}_invalidos`, texto);
+        storage.removeItem(chave);
       } catch { /* sem espaço para a cópia: o original fica onde está */ }
-      return dadosIniciais();
+      return null;
     }
+  }
+
+  function lerLocal() {
+    const atual = lerChave(CHAVE_DADOS);
+    const antigo = lerChave(CHAVE_ANTIGA);
+    if (!antigo) return atual ?? dadosIniciais();
+    const dados = atual ? unir(atual, antigo) : antigo;
+    try {
+      guardarLocal(dados);
+      storage.removeItem(CHAVE_ANTIGA);
+    } catch { /* sem espaço: a chave antiga fica e a passagem é tentada de novo na próxima leitura */ }
+    return dados;
   }
 
   function conexao() {
@@ -79,6 +92,7 @@ export function criarArmazenamento(storage) {
   function desconectar() {
     storage.removeItem(CHAVE_CONEXAO);
     storage.removeItem(CHAVE_DADOS);
+    storage.removeItem(CHAVE_ANTIGA);
     return dadosIniciais();
   }
 

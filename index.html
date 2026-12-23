@@ -29,11 +29,21 @@
         <label>Data <input type="date" name="data" required></label>
         <label>Mapa <select name="mapaId" required></select></label>
         <div class="trio">
-          <label>Abates <input name="abates" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+          <label>Tempo <input name="tempo" inputmode="numeric" maxlength="6" placeholder="15:43" autocomplete="off"></label>
           <label>Drones <input name="drones" inputmode="numeric" maxlength="4" autocomplete="off"></label>
-          <label>Imperícias <input name="impericias" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+          <label>Perdidos <input name="perdidos" inputmode="numeric" maxlength="4" autocomplete="off"></label>
         </div>
-        <label>Rank (opcional) <input name="rank" maxlength="4" autocomplete="off" autocapitalize="characters" class="curto"></label>
+        <div class="trio">
+          <label>Infantaria <input name="infantaria" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+          <label>Veículos <input name="veiculos" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+          <label>Artilharia <input name="artilharia" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+        </div>
+        <div class="trio">
+          <label>Abates <input name="abates" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+          <label>Imperícias <input name="impericias" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+          <label>Rank <input name="rank" maxlength="4" autocomplete="off" autocapitalize="characters" class="curto"></label>
+        </div>
+        <p class="nota">Tempo, perdidos, os três tipos e rank são opcionais. Com os tipos, o total de abates é somado; sem eles, digite o total.</p>
         <p class="erro" id="erro-partida" role="alert" hidden></p>
         <div class="botoes">
           <button type="submit" class="principal" id="gravar-partida">Lançar partida</button>

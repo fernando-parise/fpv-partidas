@@ -1,6 +1,8 @@
 # Partidas FPV
 
-Registro de partidas de FPV: abates, drones utilizados e imperícias por mapa, com K/D, taxa de imperícia, total do dia e histórico.
+Registro de partidas de FPV por mapa, na ordem da tela final do jogo: tempo, drones usados e perdidos, abates de infantaria, veículos e artilharia. A imperícia e o rank são digitados à parte. Calcula K/D, taxa de imperícia, total do dia e histórico.
+
+Sem os abates por tipo, dá para lançar só o total. Drones perdidos são informativos e não entram em nenhuma conta.
 
 HTML, CSS e JavaScript puros, sem biblioteca externa e sem build.
 

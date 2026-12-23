@@ -209,7 +209,7 @@ describe('tela', () => {
     ids = {};
     st = memoria();
     doc = { hidden: false, ouvintes: {}, getElementById: el, createElement: (t) => new El(t), querySelectorAll: () => [], addEventListener(t, f) { this.ouvintes[t] = f; } };
-    for (const [id, nomes] of [['form-partida', ['data', 'mapaId', 'drones', 'abates', 'impericias', 'rank']], ['form-mapa', ['nome']], ['form-conexao', ['usuario', 'repositorio', 'token']]]) {
+    for (const [id, nomes] of [['form-partida', ['data', 'mapaId', 'tempo', 'drones', 'perdidos', 'infantaria', 'veiculos', 'artilharia', 'abates', 'impericias', 'rank']], ['form-mapa', ['nome']], ['form-conexao', ['usuario', 'repositorio', 'token']]]) {
       const f = el(id);
       f.elements = campos(nomes);
       f.reset = () => Object.values(f.elements).forEach((c) => { c.value = ''; });
@@ -236,6 +236,39 @@ describe('tela', () => {
     await enviar('form-partida');
     assert.equal(noServidor().partidas.length, 1);
     assert.equal(el('form-partida').elements.abates.value, '');
+  });
+
+  const digitar = (v) => { preencher('form-partida', v); el('form-partida').ouvintes.input(); };
+  const abates = () => el('form-partida').elements.abates;
+  const botaoEditar = () => el('cartoes').children[0].children.at(-1).children[0];
+
+  test('digitar os tipos soma e trava o total; limpar devolve o que estava digitado', async () => {
+    await abrir();
+    digitar({ abates: '9' });
+    assert.equal(abates().readOnly, false);
+    digitar({ infantaria: '20', veiculos: '3', artilharia: '4' });
+    assert.deepEqual([String(abates().value), abates().readOnly], ['27', true]);
+    digitar({ infantaria: '', veiculos: '', artilharia: '' });
+    assert.deepEqual([abates().value, abates().readOnly], ['9', false]);
+  });
+
+  test('editar partida sem tipos depois de uma com tipos mostra o total certo', async () => {
+    await abrir();
+    digitar({ mapaId: 'mar-seco', drones: '23', impericias: '1', infantaria: '20', veiculos: '3', artilharia: '4' });
+    await enviar('form-partida');
+    assert.deepEqual([abates().value, abates().readOnly], ['', false]);
+    botaoEditar().onclick();
+    assert.equal(abates().readOnly, true);
+    el('cancelar-edicao').ouvintes.click();
+    gravarPorFora((d) => ({ ...d, partidas: [partida('velha')] }));
+    doc.ouvintes.visibilitychange();
+    await esperar();
+    botaoEditar().onclick();
+    const e = el('form-partida').elements;
+    assert.deepEqual([e.abates.value, e.abates.readOnly, e.tempo.value, e.perdidos.value, e.infantaria.value], [20, false, '', '', '']);
+    e.rank.value = 'A';
+    await enviar('form-partida');
+    assert.deepEqual(noServidor().partidas, [partida('velha', { rank: 'A' })]);
   });
 
   test('após erro de rede, lançar OUTRO mapa não apaga a partida que chegou a gravar', async () => {

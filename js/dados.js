@@ -2,7 +2,8 @@ import { dataLocal } from './calculo.js';
 
 export class ErroDados extends Error {}
 
-const VERSAO = 1;
+// A versão 1 não tinha tempo, perdidos nem abates por tipo. Subiu para o site antigo recusar o arquivo em vez de apagar esses campos.
+const VERSAO = 2;
 const LIMITE = 9999;
 const MAPAS_INICIAIS = [
   { id: 'mar-seco', nome: 'Mar Seco' },
@@ -36,6 +37,26 @@ function inteiro(valor, nome, minimo) {
   return Number(texto);
 }
 
+const vazio = (valor) => String(valor ?? '').trim() === '';
+
+// Texto e não segundos: 943 gravado como número seria relido como 9:43.
+function validarTempo(valor) {
+  const partes = /^(\d{1,3}):?(\d{2})$/.exec(String(valor).trim());
+  if (!partes || Number(partes[2]) > 59) throw new ErroDados('Tempo: informe minutos e segundos, como 15:43.');
+  return `${String(Number(partes[1])).padStart(2, '0')}:${partes[2]}`;
+}
+
+function validarTipos(bruta) {
+  if (vazio(bruta.infantaria) && vazio(bruta.veiculos) && vazio(bruta.artilharia)) return null;
+  const tipo = (valor, nome) => (vazio(valor) ? 0 : inteiro(valor, nome, 0));
+  const tipos = {
+    infantaria: tipo(bruta.infantaria, 'Infantaria'),
+    veiculos: tipo(bruta.veiculos, 'Veículos'),
+    artilharia: tipo(bruta.artilharia, 'Artilharia')
+  };
+  return { ...tipos, abates: inteiro(tipos.infantaria + tipos.veiculos + tipos.artilharia, 'Total de abates', 0) };
+}
+
 export function validarNomeMapa(nome) {
   const limpo = String(nome ?? '').replace(/\s+/g, ' ').replace(/[\p{Cc}\p{Cf}]/gu, '').trim();
   if (!limpo) throw new ErroDados('Informe o nome do mapa.');
@@ -47,18 +68,24 @@ export function validarPartida(bruta, mapas) {
   if (!dataValida(bruta.data)) throw new ErroDados('Informe uma data válida.');
   if (!mapas.some((m) => m.id === bruta.mapaId)) throw new ErroDados('Escolha um mapa da lista.');
   const drones = inteiro(bruta.drones, 'Drones utilizados', 1);
-  const abates = inteiro(bruta.abates, 'Abates', 0);
+  const tipos = validarTipos(bruta) ?? { abates: inteiro(bruta.abates, 'Abates', 0) };
   const impericias = inteiro(bruta.impericias, 'Imperícias', 0);
   if (impericias > drones) throw new ErroDados('Imperícias não pode ser maior que drones utilizados.');
+  const opcionais = {};
+  if (!vazio(bruta.tempo)) opcionais.tempo = validarTempo(bruta.tempo);
+  if (!vazio(bruta.perdidos)) {
+    opcionais.perdidos = inteiro(bruta.perdidos, 'Drones perdidos', 0);
+    if (opcionais.perdidos > drones) throw new ErroDados('Drones perdidos não pode ser maior que drones utilizados.');
+  }
   const rank = String(bruta.rank ?? '').trim().toUpperCase();
   if (!/^([A-Z]{1,3}[+-]?)?$/.test(rank)) throw new ErroDados('Rank: use de uma a três letras, como S ou A+.');
-  return { id: bruta.id, data: bruta.data, mapaId: bruta.mapaId, drones, abates, impericias, rank };
+  return { id: bruta.id, data: bruta.data, mapaId: bruta.mapaId, drones, ...tipos, impericias, rank, ...opcionais };
 }
 
 // Lança em vez de descartar o item ruim: descartar e regravar apagaria dado do arquivo.
 export function normalizar(bruto) {
   const invalido = () => new ErroDados('O arquivo de partidas está num formato que este site não reconhece.');
-  if (!bruto || bruto.versao !== VERSAO || !Array.isArray(bruto.mapas) || !Array.isArray(bruto.partidas)) throw invalido();
+  if (!bruto || ![1, VERSAO].includes(bruto.versao) || !Array.isArray(bruto.mapas) || !Array.isArray(bruto.partidas)) throw invalido();
   const ids = new Set();
   const conferirId = (item) => {
     if (!item || typeof item.id !== 'string' || !/^[a-z0-9-]{1,40}$/.test(item.id) || ids.has(item.id)) throw invalido();
